@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mac Storage Analyzer &amp; Optimizer</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">💾</div>
+        <div>
+          <h1>Mac Storage Optimizer</h1>
+          <p class="subtitle">Analyze huge files, service caches &amp; safely reclaim disk space</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="freed-pill" id="freedPill" title="Space freed during this session">
+          Freed: <strong id="sessionFreed">0 B</strong>
+        </div>
+        <button class="btn btn-secondary" id="rescanBtn">↻ Rescan</button>
+      </div>
+    </header>
+
+    <section class="overview-card" id="overviewCard">
+      <div class="overview-header">
+        <div>
+          <span class="label">Macintosh HD</span>
+          <h2 id="diskHeadline">Scanning disk...</h2>
+        </div>
+        <div class="overview-stats">
+          <span><strong id="diskUsed">—</strong> used</span>
+          <span class="dot">•</span>
+          <span><strong id="diskFree">—</strong> available</span>
+          <span class="dot">•</span>
+          <span><strong id="diskTotal">—</strong> total</span>
+        </div>
+      </div>
+      <div class="disk-bar">
+        <div class="disk-bar-fill" id="diskBarFill" style="width: 0%"></div>
+      </div>
+      <div class="overview-footer">
+        <span id="reclaimableSummary">Scanning Mac service caches &amp; bloat...</span>
+      </div>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="services">Service &amp; Cache Cleanup</button>
+      <button class="tab" data-tab="explorer">Huge Files &amp; Folder Explorer</button>
+    </nav>
+
+    <!-- Tab 1: Service & Cache Cleanup -->
+    <main id="tab-services" class="tab-panel active">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button class="btn btn-secondary" id="selectSafeBtn">✓ Select All Safe Items</button>
+          <button class="btn btn-ghost" id="clearSelectionBtn">Clear Selection</button>
+        </div>
+        <div class="toolbar-right">
+          <span class="hint">Items are moved to <strong>Trash</strong> by default so you can recover them if needed.</span>
+        </div>
+      </div>
+
+      <div id="categoriesContainer" class="categories-list">
+        <div class="loading-state">Scanning macOS services, Xcode, package managers, logs &amp; caches...</div>
+      </div>
+    </main>
+
+    <!-- Tab 2: Huge Files & Folder Explorer -->
+    <main id="tab-explorer" class="tab-panel">
+      <div class="explorer-controls">
+        <div class="quick-paths">
+          <button class="chip" data-path="~">🏠 Home</button>
+          <button class="chip" data-path="~/Downloads">⬇️ Downloads</button>
+          <button class="chip" data-path="~/Desktop">🖥 Desktop</button>
+          <button class="chip" data-path="~/Documents">📄 Documents</button>
+          <button class="chip" data-path="~/Library">⚙️ Library</button>
+        </div>
+        <div class="path-bar">
+          <button class="btn btn-ghost btn-sm" id="upDirBtn" title="Go to parent folder">↑ Up</button>
+          <input type="text" id="pathInput" class="input" value="~" aria-label="Directory path" />
+          <select id="minSizeSelect" class="select" aria-label="Minimum large file size">
+            <option value="10">Files ≥ 10 MB</option>
+            <option value="50" selected>Files ≥ 50 MB</option>
+            <option value="100">Files ≥ 100 MB</option>
+            <option value="500">Files ≥ 500 MB</option>
+            <option value="1024">Files ≥ 1 GB</option>
+          </select>
+          <button class="btn btn-primary btn-sm" id="scanPathBtn">Analyze</button>
+        </div>
+      </div>
+
+      <div class="explorer-grid">
+        <section class="panel">
+          <div class="panel-header">
+            <h3>Folder Breakdown</h3>
+            <span class="muted" id="folderSummary">—</span>
+          </div>
+          <div id="folderList" class="folder-list">
+            <div class="loading-state">Click Analyze or switch to this tab to scan folders.</div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h3>Huge Files</h3>
+              <button class="btn btn-secondary btn-sm" id="selectAllHugeBtn">Select All</button>
+            </div>
+            <div class="file-filters">
+              <input type="text" id="fileSearchInput" class="input input-sm" placeholder="Filter by name..." />
+              <select id="fileTypeFilter" class="select select-sm">
+                <option value="all">All types</option>
+                <option value="video">Video</option>
+                <option value="archive">Archives &amp; DMGs</option>
+                <option value="dev">Dev &amp; VMs</option>
+                <option value="image">Images</option>
+                <option value="audio">Audio</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+          <div id="largeFilesList" class="files-list">
+            <div class="loading-state">Waiting for scan...</div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Sticky Cleanup Action Bar -->
+    <footer class="action-bar" id="actionBar">
+      <div class="action-info">
+        <strong id="selectedCount">0</strong> items selected
+        (<span id="selectedSize">0 B</span>)
+      </div>
+      <div class="action-buttons">
+        <button class="btn btn-danger-outline" id="deletePermBtn" disabled>Delete Permanently</button>
+        <button class="btn btn-primary" id="moveTrashBtn" disabled>Move Selected to Trash</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="confirmModal">
+    <div class="modal">
+      <h3 id="modalTitle">Confirm Cleanup</h3>
+      <p id="modalBody"></p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="modalCancelBtn">Cancel</button>
+        <button class="btn btn-danger" id="modalConfirmBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
